@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - Collections Agent Trainer{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .score-bar {
+        background: #e0e0e0;
+        height: 30px;
+        border-radius: 15px;
+        overflow: hidden;
+        margin-top: 10px;
+    }
+    
+    .score-fill {
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 15px;
+        color: white;
+        font-weight: 600;
+        transition: width 0.5s ease;
+    }
+    
+    .metric-card {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+    
+    .metric-card h3 {
+        color: #333;
+        margin-bottom: 5px;
+        font-size: 16px;
+    }
+    
+    @media (max-width: 768px) {
+        .profile-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="color: #333; margin-bottom: 30px;">
+        👤 Your Profile - {{ username }}
+    </h1>
+    
+    <div class="profile-grid">
+        <div>
+            <h2 style="color: #667eea; margin-bottom: 20px;">
+                Overall Statistics
+            </h2>
+            
+            <div class="metric-card">
+                <h3>Total Training Sessions</h3>
+                <div style="font-size: 32px; font-weight: 700; color: #667eea;">
+                    {{ stats.total_sessions or 0 }}
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <h3>Average Overall Score</h3>
+                <div class="score-bar">
+                    <div class="score-fill" style="width: {{ stats.avg_overall or 0 }}%;">
+                        {{ "%.1f"|format(stats.avg_overall or 0) }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div>
+            <h2 style="color: #667eea; margin-bottom: 20px;">
+                Skill Breakdown
+            </h2>
+            
+            <div class="metric-card">
+                <h3>😊 Empathy Score</h3>
+                <div class="score-bar">
+                    <div class="score-fill" style="width: {{ stats.avg_empathy or 0 }}%;">
+                        {{ "%.1f"|format(stats.avg_empathy or 0) }}%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <h3>🤝 Negotiation Score</h3>
+                <div class="score-bar">
+                    <div class="score-fill" style="width: {{ stats.avg_negotiation or 0 }}%;">
+                        {{ "%.1f"|format(stats.avg_negotiation or 0) }}%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <h3>🔍 Discovery Score</h3>
+                <div class="score-bar">
+                    <div class="score-fill" style="width: {{ stats.avg_discovery or 0 }}%;">
+                        {{ "%.1f"|format(stats.avg_discovery or 0) }}%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <h3>⚖️ Compliance Score</h3>
+                <div class="score-bar">
+                    <div class="score-fill" style="width: {{ stats.avg_compliance or 0 }}%;">
+                        {{ "%.1f"|format(stats.avg_compliance or 0) }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2 style="color: #333; margin-bottom: 20px;">
+        📈 Performance Over Time
+    </h2>
+    
+    {% if history %}
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
+        <canvas id="performanceChart"></canvas>
+    </div>
+    {% else %}
+    <p style="text-align: center; color: #666; padding: 40px;">
+        Complete more training sessions to see your progress over time.
+    </p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('performanceChart');
+    if (ctx) {
+        // The 'tojson' filter in Flask/Jinja2 is needed to safely serialize the data to JSON
+        const data = {{ history|tojson|safe }};
+        // This is a placeholder for a real charting library implementation
+        console.log('Performance history for chart:', data);
+        
+        // Example of how you would use it with Chart.js:
+        /*
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.map(row => row.date),
+                datasets: [{
+                    label: 'Average Score',
+                    data: data.map(row => row.score),
+                    borderColor: '#667eea',
+                    tension: 0.1
+                }]
+            }
+        });
+        */
+    }
+});
+</script>
+{% endblock %}

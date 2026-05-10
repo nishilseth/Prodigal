@@ -1,0 +1,696 @@
+{% extends "base.html" %}
+
+{% block title %}Session Analysis{% endblock %}
+
+{% block extra_css %}
+<style>
+    .tabs {
+        display: flex;
+        gap: 10px;
+        border-bottom: 2px solid #e0e0e0;
+        margin-bottom: 30px;
+    }
+    
+    .tab {
+        padding: 15px 30px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 600;
+        color: #666;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s;
+    }
+    
+    .tab:hover {
+        color: #667eea;
+    }
+    
+    .tab.active {
+        color: #667eea;
+        border-bottom-color: #667eea;
+    }
+    
+    .tab-content {
+        display: none;
+    }
+    
+    .tab-content.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+    
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .score-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .score-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+    }
+    
+    .score-card h3 {
+        font-size: 14px;
+        opacity: 0.9;
+        margin-bottom: 10px;
+    }
+    
+    .score-card .score {
+        font-size: 48px;
+        font-weight: 700;
+    }
+    
+    .performance-chart {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+    
+    .chart-bars {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 20px;
+    }
+    
+    .chart-bar-container {
+        text-align: center;
+    }
+    
+    .chart-bar {
+        width: 60px;
+        height: 200px;
+        background: #e0e0e0;
+        border-radius: 30px;
+        margin: 0 auto 10px;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .chart-bar-fill {
+        width: 100%;
+        background: linear-gradient(180deg, #667eea, #764ba2);
+        position: absolute;
+        bottom: 0;
+        border-radius: 30px;
+        transition: height 1s ease;
+    }
+    
+    .chart-label {
+        font-weight: 600;
+        color: #333;
+        margin-top: 10px;
+    }
+    
+    .chart-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #667eea;
+    }
+    
+    .transcript-message {
+        margin-bottom: 30px;
+        padding: 20px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    
+    .transcript-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e0e0e0;
+    }
+    
+    .speaker-badge {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 12px;
+    }
+    
+    .speaker-badge.agent {
+        background: #667eea;
+        color: white;
+    }
+    
+    .speaker-badge.borrower {
+        background: #e0e0e0;
+        color: #333;
+    }
+    
+    .message-content {
+        font-size: 16px;
+        color: #333;
+        line-height: 1.6;
+        margin-bottom: 15px;
+    }
+    
+    /* STYLES FOR DETAILED COACHING FEEDBACK */
+    .feedback-section {
+        background: #f8f9fa;
+        padding: 15px;
+        border: 1px solid #e0e0e0;
+        border-radius: 5px;
+        margin-top: 15px;
+    }
+    
+    .feedback-section h4 {
+        color: #667eea;
+        margin-bottom: 10px;
+        font-size: 16px;
+        border-bottom: 1px dashed #ccc;
+        padding-bottom: 5px;
+    }
+    
+    /* Optimal Response */
+    .optimal-response-box {
+        background: #d4edda; /* Success */
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+        border-left: 4px solid #28a745;
+    }
+    
+    /* Agent's Response (for comparison) */
+    .your-response-box {
+        background: #f0f3ff; /* Primary/Info */
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+        border-left: 4px solid #667eea;
+    }
+
+    .strengths-weaknesses p {
+        margin: 5px 0;
+        font-size: 14px;
+        padding-left: 10px;
+    }
+    .strengths-weaknesses strong {
+        display: block;
+        margin-top: 10px;
+        font-size: 15px;
+        padding-left: 0;
+    }
+    /* END STYLES FOR DETAILED COACHING FEEDBACK */
+    
+    .chat-interface {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        max-height: 500px;
+        overflow-y: auto;
+        margin-bottom: 20px;
+    }
+    
+    .ai-message {
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    
+    .ai-message.user {
+        background: #667eea;
+        color: white;
+        margin-left: 50px;
+    }
+    
+    .ai-message.assistant {
+        background: white;
+        margin-right: 50px;
+        padding-top: 5px; 
+    }
+    
+    .ai-message.assistant strong:first-child {
+        display: block;
+        color: #667eea;
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    .ai-message.assistant h2 {
+        font-size: 18px;
+        color: #333;
+        margin: 10px 0 5px;
+        padding-bottom: 5px;
+        border-bottom: 1px dashed #eee;
+        line-height: 1.2;
+    }
+
+    .ai-message.assistant ul {
+        list-style: disc;
+        padding-left: 20px;
+        margin-bottom: 10px;
+    }
+    .ai-message.assistant p {
+        margin: 8px 0;
+    }
+
+    .ai-input-area {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .insights-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-top: 30px;
+    }
+    
+    .insight-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .insight-card h3 {
+        color: #667eea;
+        margin-bottom: 15px;
+    }
+    
+    .insight-card ul {
+        padding-left: 20px;
+    }
+    
+    .insight-card li {
+        color: #666;
+        margin-bottom: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="color: #333; margin-bottom: 10px;">
+        📊 Session Analysis
+    </h1>
+    <p style="color: #666; margin-bottom: 30px;">
+        {{ session_data.persona_type }} | {{ session_data.difficulty.upper() }} Difficulty
+    </p>
+    
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('analysis', this)">
+            📈 Analysis
+        </button>
+        <button class="tab" onclick="switchTab('transcript', this)">
+            📝 Transcript
+        </button>
+        <button class="tab" onclick="switchTab('assistant', this)">
+            🤖 AI Assistant
+        </button>
+    </div>
+    
+    <!-- Tab 1: Analysis -->
+    <div id="analysis-tab" class="tab-content active">
+        <div class="score-summary">
+            <div class="score-card">
+                <h3>Overall Score</h3>
+                <div class="score">{{ "%.0f"|format(session_data.overall_score or 0) }}</div>
+            </div>
+            <div class="score-card">
+                <h3>Empathy</h3>
+                <div class="score">{{ "%.0f"|format(session_data.empathy_score or 0) }}</div>
+            </div>
+            <div class="score-card">
+                <h3>Negotiation</h3>
+                <div class="score">{{ "%.0f"|format(session_data.negotiation_score or 0) }}</div>
+            </div>
+            <div class="score-card">
+                <h3>Discovery</h3>
+                <div class="score">{{ "%.0f"|format(session_data.discovery_score or 0) }}</div>
+            </div>
+            <div class="score-card">
+                <h3>Compliance</h3>
+                <div class="score">{{ "%.0f"|format(session_data.compliance_score or 0) }}</div>
+            </div>
+        </div>
+        
+        <div class="performance-chart">
+            <h2 style="color: #333; margin-bottom: 30px;">Performance Breakdown</h2>
+            
+            <div class="chart-bars">
+                <div class="chart-bar-container">
+                    <div class="chart-bar">
+                        <div class="chart-bar-fill" style="height: {{ session_data.empathy_score or 0 }}%;"></div>
+                    </div>
+                    <div class="chart-label">Empathy</div>
+                    <div class="chart-value">{{ "%.0f"|format(session_data.empathy_score or 0) }}</div>
+                </div>
+                
+                <div class="chart-bar-container">
+                    <div class="chart-bar">
+                        <div class="chart-bar-fill" style="height: {{ session_data.negotiation_score or 0 }}%;"></div>
+                    </div>
+                    <div class="chart-label">Negotiation</div>
+                    <div class="chart-value">{{ "%.0f"|format(session_data.negotiation_score or 0) }}</div>
+                </div>
+                
+                <div class="chart-bar-container">
+                    <div class="chart-bar">
+                        <div class="chart-bar-fill" style="height: {{ session_data.discovery_score or 0 }}%;"></div>
+                    </div>
+                    <div class="chart-label">Discovery</div>
+                    <div class="chart-value">{{ "%.0f"|format(session_data.discovery_score or 0) }}</div>
+                </div>
+                
+                <div class="chart-bar-container">
+                    <div class="chart-bar">
+                        <div class="chart-bar-fill" style="height: {{ session_data.compliance_score or 0 }}%;"></div>
+                    </div>
+                    <div class="chart-label">Compliance</div>
+                    <div class="chart-value">{{ "%.0f"|format(session_data.compliance_score or 0) }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="insights-grid">
+            <div class="insight-card">
+                <h3>✅ Strengths</h3>
+                <ul>
+                    {% if session_data.empathy_score > 70 %}
+                    <li>Strong empathy in responses</li>
+                    {% endif %}
+                    {% if session_data.negotiation_score > 70 %}
+                    <li>Effective negotiation skills</li>
+                    {% endif %}
+                    {% if session_data.compliance_score > 85 %}
+                    <li>Excellent compliance adherence</li>
+                    {% endif %}
+                    {% if session_data.discovery_score > 70 %}
+                    <li>Good discovery questioning</li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <div class="insight-card">
+                <h3>🎯 Areas for Improvement</h3>
+                <ul>
+                    {% if session_data.empathy_score < 50 %}
+                    <li>Show more empathy in responses</li>
+                    {% endif %}
+                    {% if session_data.negotiation_score < 50 %}
+                    <li>Work on negotiation techniques</li>
+                    {% endif %}
+                    {% if session_data.compliance_score < 70 %}
+                    <li>Review compliance requirements</li>
+                    {% endif %}
+                    {% if session_data.discovery_score < 50 %}
+                    <li>Ask more discovery questions</li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <div class="insight-card">
+                <h3>💡 Recommendations</h3>
+                <ul>
+                    <li>Practice active listening techniques</li>
+                    <li>Review training manual sections</li>
+                    <li>Focus on solution-oriented approaches</li>
+                    <li>Always follow compliance guidelines</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tab 2: Transcript -->
+    <div id="transcript-tab" class="tab-content">
+        <h2 style="color: #333; margin-bottom: 30px;">Full Conversation Transcript & Coaching</h2>
+        
+        {% for message in messages %}
+        <div class="transcript-message">
+            <div class="transcript-header">
+                <span class="speaker-badge {{ message.sender }}">
+                    {{ 'YOU (Agent)' if message.sender == 'agent' else 'Borrower' }}
+                </span>
+                <span style="color: #999; font-size: 14px;">
+                    {{ message.timestamp }}
+                </span>
+            </div>
+            
+            <div class="message-content">
+                {{ message.message }}
+            </div>
+            
+            <!-- DETAILED MESSAGE ANALYSIS -->
+            {% if message.sender == 'agent' and message.score_impact %}
+                
+                {# Parse the stored JSON analysis (stored in score_impact during end_session) #}
+                {% if message.score_impact is string %}
+                    {% set analysis = message.score_impact | from_json %}
+                {% else %}
+                    {% set analysis = {'turn_score': 0, 'optimal_response': 'Error: Analysis data missing.', 'strengths': 'N/A', 'weaknesses': 'N/A'} %}
+                {% endif %}
+                
+                <div class="feedback-section">
+                    <h4>💬 Message Analysis & Coaching</h4>
+                    
+                    <!-- NEW: Display Score -->
+                    <div style="background: #f0f3ff; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #667eea; display: flex; justify-content: space-between; align-items: center;">
+                        <strong style="color: #667eea;">TURN SCORE (1-10):</strong>
+                        <span style="font-size: 24px; font-weight: 900; color: #764ba2;">{{ analysis.turn_score or 0 }}/10</span>
+                    </div>
+
+                    <!-- Agent's Response Box -->
+                    <div class="your-response-box" style="margin-bottom: 15px;">
+                        <strong>Your Response:</strong> {{ message.message }}
+                    </div>
+                    
+                    <!-- Optimal Response -->
+                    <div class="optimal-response-box">
+                        <strong>✨ Optimal Response:</strong> {{ analysis.optimal_response or 'N/A' }}
+                    </div>
+
+                    <!-- Strengths and Weaknesses -->
+                    <div class="strengths-weaknesses">
+                        <p style="color: #28a745;"><strong>✅ Strengths:</strong> {{ analysis.strengths or 'N/A' }}</p>
+                        <p style="color: #dc3545;"><strong>❌ Weaknesses:</strong> {{ analysis.weaknesses or 'N/A' }}</p>
+                    </div>
+                    
+                    <!-- Existing Live Compliance Warning -->
+                    {% if message.compliance_warning %}
+                    <div style="background: #f8d7da; padding: 10px; border-radius: 5px; margin-top: 10px; border-left: 3px solid #dc3545;">
+                        <strong>⚠️ Live Warning Issued:</strong> {{ message.compliance_warning }}
+                    </div>
+                    {% endif %}
+
+                </div>
+            {% endif %}
+            
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Tab 3: AI Assistant -->
+    <div id="assistant-tab" class="tab-content">
+        <h2 style="color: #333; margin-bottom: 20px;">🤖 AI Assistant</h2>
+        <p style="color: #666; margin-bottom: 30px;">
+            Ask questions about your performance and get personalized coaching advice
+        </p>
+        
+        <div class="chat-interface" id="aiChatMessages">
+            <div class="ai-message assistant">
+                <strong>AI Coach:</strong> Hello! I've reviewed your training session. Feel free to ask me anything about your performance, what went well, what could be improved, or how to handle specific scenarios. Some example questions:
+                <ul style="margin-top: 10px; padding-left: 20px;">
+                    <li>"Why was my empathy score low?"</li>
+                    <li>"How can I improve my negotiation skills?"</li>
+                    <li>"What compliance issues did I have?"</li>
+                    <li>"How should I handle an angry borrower?"</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="ai-input-area">
+            <input 
+                type="text" 
+                id="aiQuestion" 
+                placeholder="Ask a question about your session..."
+                style="margin: 0;"
+            />
+            <button class="btn" onclick="askAI()">Ask</button>
+        </div>
+    </div>
+    
+    <div style="margin-top: 40px; text-align: center;">
+        <a href="{{ url_for('home') }}" class="btn">
+            🏠 Back to Home
+        </a>
+        <a href="{{ url_for('new_session') }}" class="btn" style="margin-left: 15px;">
+            🚀 Start New Session
+        </a>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// CRITICAL FIX: Define SESSION_ID variable correctly using |tojson|safe
+const SESSION_ID = {{ session_data.id | tojson | safe }}; 
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function switchTab(tabName, clickedButton) {
+    // Hide all tabs
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // Remove active from all tab buttons
+    document.querySelectorAll('.tab').forEach(button => {
+        button.classList.remove('active');
+    });
+    
+    // Show selected tab
+    document.getElementById(tabName + '-tab').classList.add('active');
+    
+    // Mark button as active
+    clickedButton.classList.add('active');
+}
+
+// --- SIMPLIFIED AND ROBUST MARKDOWN TO HTML UTILITY ---
+function markdownToHtml(text) {
+    if (!text) return '';
+    
+    // 1. Initial Cleanup: Remove stray control characters (like ---) and trim
+    let html = text.replace(/---/g, '').trim(); 
+
+    // 2. Replace bold markdown (**) with <strong> tags
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    
+    // 3. Replace section headers (##) with <h2> tags (Use multiline flag)
+    html = html.replace(/^##\s*(.*)$/gm, '<h2>$1</h2>');
+    
+    // 4. Handle List Items (*)
+    // Split the text into lines, process lists, and join
+    html = html.split('\n').map(line => {
+        line = line.trim();
+        // Check for list item start
+        if (line.startsWith('*')) {
+            return '<li>' + line.substring(1).trim() + '</li>';
+        }
+        return line;
+    }).join('\n');
+    
+    // 5. Wrap contiguous <li> blocks in <ul>
+    html = html.replace(/(<li>.*?<\/li>(\n<li>.*?<\/li>)*)/gs, '<ul>$1</ul>');
+    
+    // 6. Handle Paragraphs: Wrap non-block elements (text) in <p> tags
+    // This looks for blocks of text not preceded by a block element or list start
+    html = html.split(/<h2|<ul|<li/g).map(segment => {
+        if (segment.length > 0 && !segment.startsWith('h2') && !segment.startsWith('/ul') && !segment.startsWith('/li')) {
+            // Treat the segment as potential paragraph content
+            let content = segment.trim();
+            // Wrap remaining content in <p> if it's not empty, handles newlines gracefully
+            if (content.length > 0) {
+                // Split by double breaks to create paragraphs
+                content = content.split(/<br>\s*<br>/g).map(p => {
+                    return `<p>${p.trim()}</p>`;
+                }).join('');
+                return content;
+            }
+        }
+        return segment; // Return block elements as is
+    }).join('<h2') // Re-insert the split block tags
+        .replace(/ul>/g, 'ul>')
+        .replace(/li>/g, 'li>');
+
+
+    // 7. Final Cleanup: Remove multiple blank lines and break tags around block elements
+    html = html.replace(/<br>\s*<h2>/g, '<h2>').replace(/<\/h2>\s*<br>/g, '</h2>');
+    html = html.replace(/<br>\s*<ul>/g, '<ul>').replace(/<\/ul>\s*<br>/g, '</ul>');
+    html = html.replace(/(<br>){2,}/g, '<br>'); // Reduce excessive breaks
+    html = html.replace(/<p>\s*<\/p>/g, ''); // Remove empty paragraph tags
+
+    return html;
+}
+// ------------------------------------
+
+
+async function askAI() {
+    const input = document.getElementById('aiQuestion');
+    const question = input.value.trim();
+    
+    if (!question) return;
+    
+    // Add user message
+    const chatDiv = document.getElementById('aiChatMessages');
+    const userMsg = document.createElement('div');
+    userMsg.className = 'ai-message user';
+    userMsg.innerHTML = `<strong>You:</strong> ${escapeHtml(question)}`;
+    chatDiv.appendChild(userMsg);
+    
+    input.value = '';
+    chatDiv.scrollTop = chatDiv.scrollHeight;
+    
+    // Get AI response
+    try {
+        const response = await fetch('/api/ai-assistant', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                session_id: SESSION_ID, 
+                question: question
+            })
+        });
+        
+        const data = await response.json();
+        
+        // Add AI response
+        const aiMsg = document.createElement('div');
+        aiMsg.className = 'ai-message assistant';
+        
+        // Use textContent for safety when rendering LLM response
+        const rawContent = data.answer || "Error: AI returned blank response.";
+        const formattedContent = markdownToHtml(rawContent);
+        
+        // Inject the structured content. 
+        aiMsg.innerHTML = `<strong>AI Coach:</strong>${formattedContent}`; 
+
+        chatDiv.appendChild(aiMsg);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+        
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error getting response. Please try again.');
+    }
+}
+
+// Allow Enter to ask question
+document.getElementById('aiQuestion').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        askAI();
+    }
+});
+</script>
+{% endblock %}

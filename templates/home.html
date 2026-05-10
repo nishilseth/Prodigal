@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Collections Agent Trainer{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+    
+    .stat-card h3 {
+        font-size: 14px;
+        font-weight: 400;
+        opacity: 0.9;
+        margin-bottom: 10px;
+    }
+    
+    .stat-card .value {
+        font-size: 36px;
+        font-weight: 700;
+    }
+    
+    .session-list {
+        list-style: none;
+    }
+    
+    .session-item {
+        background: #f8f9fa;
+        padding: 20px;
+        margin-bottom: 15px;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.3s;
+    }
+    
+    .session-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .session-info h4 {
+        color: #333;
+        margin-bottom: 5px;
+    }
+    
+    .session-info p {
+        color: #666;
+        font-size: 14px;
+    }
+    
+    .session-score {
+        font-size: 24px;
+        font-weight: 700;
+        color: #667eea;
+    }
+    
+    .badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        margin-left: 10px;
+    }
+    
+    .badge-easy { background: #d4edda; color: #155724; }
+    .badge-medium { background: #fff3cd; color: #856404; }
+    .badge-hard { background: #f8d7da; color: #721c24; }
+    .badge-completed { background: #d1ecf1; color: #0c5460; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="color: #333; margin-bottom: 10px;">
+        Welcome back, {{ username }}! 👋
+    </h1>
+    <p style="color: #666; margin-bottom: 30px;">
+        Ready to improve your collection skills?
+    </p>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Sessions</h3>
+            <div class="value">{{ stats.total_sessions or 0 }}</div>
+        </div>
+        
+        <div class="stat-card">
+            <h3>Average Score</h3>
+            <div class="value">{{ "%.1f"|format(stats.avg_score or 0) }}</div>
+        </div>
+        
+        <div class="stat-card">
+            <h3>Best Score</h3>
+            <div class="value">{{ "%.1f"|format(stats.best_score or 0) }}</div>
+        </div>
+    </div>
+    
+    <a href="{{ url_for('new_session') }}" class="btn" style="font-size: 18px; padding: 15px 30px;">
+        🚀 Start New Training Session
+    </a>
+</div>
+
+<div class="card">
+    <h2 style="color: #333; margin-bottom: 20px;">
+        📊 Previous Training Sessions
+    </h2>
+    
+    {% if sessions %}
+    <ul class="session-list">
+        {% for session in sessions %}
+        <li class="session-item">
+            <div class="session-info">
+                <h4>
+                    {{ session.persona_type }}
+                    <span class="badge badge-{{ session.difficulty }}">
+                        {{ session.difficulty.upper() }}
+                    </span>
+                    {% if session.status == 'completed' %}
+                    <span class="badge badge-completed">COMPLETED</span>
+                    {% endif %}
+                </h4>
+                <p>{{ session.start_time }}</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                {% if session.overall_score is not none %}
+                <div class="session-score">{{ "%.1f"|format(session.overall_score) }}</div>
+                {% endif %}
+                <a href="{{ url_for('analysis', session_id=session.id) }}" class="btn btn-secondary">
+                    View Analysis
+                </a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p style="text-align: center; color: #666; padding: 40px;">
+        No previous sessions yet. Start your first training session!
+    </p>
+    {% endif %}
+</div>
+{% endblock %}

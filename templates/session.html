@@ -1,0 +1,560 @@
+{% extends "base.html" %}
+
+{% block title %}Training Session{% endblock %}
+
+{% block extra_css %}
+<style>
+    body { background: #f4f7f6; }
+    .session-dashboard {
+        display: grid;
+        grid-template-columns: 275px 1fr 275px;
+        gap: 20px;
+        max-width: 1400px;
+        margin: auto;
+    }
+    .info-panel, .interaction-panel, .feedback-panel {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .info-panel h3, .feedback-panel h3 {
+        color: #667eea;
+        border-bottom: 2px solid #e0e0e0;
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+    }
+    .info-item { margin-bottom: 12px; }
+    .info-item label { font-weight: 600; color: #333; display: block; }
+    .info-item span { color: #555; }
+
+    /* New styles for segmented compliance checklist */
+    .compliance-segment {
+        margin-bottom: 15px;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .segment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background-color 0.2s;
+    }
+    .segment-header:hover {
+        opacity: 0.9;
+    }
+    .segment-header.satisfied { background: #d4edda; color: #155724; }
+    .segment-header.violated { background: #f8d7da; color: #721c24; }
+    .segment-header.pending { background: #fff3cd; color: #856404; }
+
+    .compliance-list { 
+        list-style: none; 
+        padding: 0;
+        margin: 0;
+        border-top: 1px solid #e0e0e0;
+        max-height: 0; /* Initially collapsed */
+        overflow: hidden;
+        transition: max-height 0.3s ease-in-out;
+    }
+    .compliance-list.expanded {
+        max-height: 300px; /* Max height when expanded */
+        overflow-y: auto;
+    }
+    .compliance-list li { 
+        padding: 10px 15px;
+        color: #333; 
+        display: flex;
+        align-items: flex-start;
+        font-size: 14px;
+        border-bottom: 1px dashed #eee;
+    }
+    .compliance-list li:last-child { border-bottom: none; }
+
+    .compliance-icon {
+        min-width: 20px;
+        height: 20px;
+        margin-right: 10px;
+        text-align: center;
+        line-height: 20px;
+        font-size: 14px;
+        font-weight: 900;
+        border-radius: 50%;
+        color: white;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+    }
+    .live-score-dashboard {
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+}
+.score-item {
+    margin-bottom: 15px;
+}
+.score-item label {
+    font-weight: 500;
+    font-size: 13px;
+    color: #333;
+    display: block;
+    margin-bottom: 4px;
+}
+.score-bar {
+    background: #e0e0e0;
+    height: 12px;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    width: 80%; /* Takes most of the space */
+    display: inline-block;
+}
+.score-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #5568d3);
+    transition: width 0.5s ease;
+}
+.win-win-fill {
+    background: linear-gradient(90deg, #28a745, #1e7e34); /* Green gradient */
+}
+.score-value {
+    font-weight: 700;
+    font-size: 14px;
+    color: #667eea;
+    margin-left: 10px;
+}
+
+    /* Status Icons */
+    .icon-pending { color: #856404; background: #fff3cd; }
+    .icon-satisfied { color: white; background: #28a745; }
+    .icon-violated { color: white; background: #dc3545; }
+    
+    .live-feedback { margin-top: 20px; }
+    .hint { color: #5568d3; background: #f0f3ff; padding: 10px; border-radius: 5px; min-height: 40px;}
+    .warning { color: #c82333; font-weight: bold; margin-top: 10px; }
+
+    /* Interaction panel styles */
+    .hidden { display: none; }
+    #chat-window { height: 65vh; border: 1px solid #e0e0e0; border-radius: 8px; padding: 15px; overflow-y: auto; margin-bottom: 15px; background: #f9f9f9; }
+    .message { margin-bottom: 15px; padding: 10px 15px; border-radius: 20px; max-width: 80%; line-height: 1.5; }
+    .agent { background: #667eea; color: white; margin-left: auto; border-bottom-right-radius: 5px; }
+    .borrower { background: #e0e0e0; color: #333; margin-right: auto; border-bottom-left-radius: 5px; }
+    .chat-input { display: flex; gap: 10px; }
+    #userInput { flex-grow: 1; resize: none; padding: 10px; border: 1px solid #ccc; border-radius: 5px;}
+
+    #transcript-window { height: 50vh; border: 1px solid #ccc; padding: 10px; overflow-y: auto; margin-bottom: 15px; background: #f9f9f9; border-radius: 8px; }
+    #transcript-window p { margin: 0 0 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="session-dashboard">
+    
+    <div class="info-panel">
+        <h3>Client Dossier</h3>
+        {% if client_data %}
+            <div class="info-item"><label>Name:</label> <span>{{ client_data.name }}</span></div>
+            <div class="info-item"><label>Address:</label> <span>{{ client_data.address }}</span></div>
+            <div class="info-item"><label>Phone:</label> <span>{{ client_data.phone }}</span></div>
+            <hr style="margin: 15px 0;">
+            <div class="info-item"><label>Loan Type:</label> <span>{{ client_data.loan_type }}</span></div>
+            <div class="info-item"><label>Amount Due:</label> <span>${{ "%.2f"|format(client_data.loan_amount) }}</span></div>
+            <div class="info-item"><label>Months Overdue:</label> <span>{{ client_data.months_overdue }}</span></div>
+            <div class="info-item"><label>Last Payment:</label> <span>{{ client_data.last_payment_date }}</span></div>
+        {% else %}
+            <p>No client data available.</p>
+        {% endif %}
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="btn btn-danger" onclick="endSession()">End Session <br> Get Analysis</button>
+        </div>
+    </div>
+
+    <div class="interaction-panel">
+        <div id="chat-interface">
+            <h4>Chat with: {{ session_data.persona_type }} ({{ session_data.difficulty.upper() }})</h4>
+            <div id="chat-window"></div>
+            <div class="chat-input">
+                <textarea id="userInput" rows="2" placeholder="Type your message..."></textarea>
+                <button class="btn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+        <div id="call-interface" class="hidden">
+            <h4>Voice Call with: {{ session_data.persona_type }} ({{ session_data.difficulty.upper() }})</h4>
+            <p>Status: <b id="call-status">Not Started</b></p>
+            <div id="transcript-window"></div>
+            <div style="text-align: center; margin-top: 10px;">
+                <button id="call-btn" class="btn" onclick="toggleCall()">Start Call</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="feedback-panel">
+        <h3>Compliance Checklist</h3>
+        <div class="live-score-dashboard">
+    <h3 style="margin-top: 5px; border-bottom: none; padding-bottom: 0;">Live Metrics</h3>
+    
+    <div class="score-item">
+        <label>Overall Turn Score:</label>
+        <div class="score-bar"><div id="overallScoreFill" class="score-fill" style="width: 0%;"></div></div>
+        <span id="overallScoreValue" class="score-value">0%</span>
+    </div>
+    
+    <div class="score-item">
+        <label>Negotiation Probability:</label>
+        <div class="score-bar"><div id="negotiationProbFill" class="score-fill" style="width: 0%;"></div></div>
+        <span id="negotiationProbValue" class="score-value">0%</span>
+    </div>
+    
+    <div class="score-item">
+        <label>Win-Win Score:</label>
+        <div class="score-bar win-win-bar"><div id="winWinScoreFill" class="score-fill win-win-fill" style="width: 0%;"></div></div>
+        <span id="winWinScoreValue" class="score-value">0%</span>
+    </div>
+    <hr style="margin: 15px 0;">
+</div>
+        <!-- Segmented Checklist Containers -->
+        <div id="complianceChecklist">
+            
+            <div id="satisfiedSegment" class="compliance-segment">
+                <div class="segment-header satisfied" onclick="toggleList('satisfiedList')">
+                    <span>✅ Satisfied Policies (<span id="satisfiedCount">0</span>)</span>
+                    <span id="satisfiedToggle">See All</span>
+                </div>
+                <ul id="satisfiedList" class="compliance-list"></ul>
+            </div>
+            
+            <div id="violatedSegment" class="compliance-segment">
+                <div class="segment-header violated" onclick="toggleList('violatedList')">
+                    <span>❌ Violated Policies (<span id="violatedCount">0</span>)</span>
+                    <span id="violatedToggle">See All</span>
+                </div>
+                <ul id="violatedList" class="compliance-list"></ul>
+            </div>
+
+            <div id="pendingSegment" class="compliance-segment">
+                <div class="segment-header pending" onclick="toggleList('pendingList')">
+                    <span>🟡 Pending Policies (<span id="pendingCount">0</span>)</span>
+                    <span id="pendingToggle">See All</span>
+                </div>
+                <ul id="pendingList" class="compliance-list"></ul>
+            </div>
+
+        </div>
+        
+        <div id="warning-text" class="warning"></div>
+
+        <div class="live-feedback">
+            <h3>Next Step Suggestion</h3>
+            <p class="hint" id="hint-text">Suggestions will appear here...</p>
+        </div>
+        
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // CRITICAL FIX: Use |tojson|safe to ensure the Python integer is correctly rendered as a JS number.
+    const SESSION_ID = {{ session_data.id | tojson | safe }}; 
+    
+    // CRITICAL FIX: Pass the Python POLICY_LIST into the JS context
+    // This assumes you are passing the POLICY_LIST object defined in app.py via Flask's render_template or Jinja context.
+    // Since POLICY_LIST is defined globally in app.py, we'll try to inject it here.
+    // NOTE: If you are NOT passing this in Flask, you must update the /analysis route. 
+    // For now, we assume it's available via a global property if not explicitly passed:
+    
+    // We will assume you update the Flask route to pass it: return render_template('session.html', ..., POLICY_LIST=POLICY_LIST)
+    // If you did not pass it, we use the original list as a temporary fallback, but the fix assumes the list is available via Jinja injection.
+    
+    const POLICY_LIST = {{ POLICY_LIST | tojson | safe }}; // <-- Requires POLICY_LIST in render_template context
+    
+    let complianceStatus = {};
+    POLICY_LIST.forEach(p => {
+        complianceStatus[p.id] = 'pending';
+    });
+
+    // --- New toggle function for collapsing/expanding segments ---
+    function toggleList(listId) {
+        const list = document.getElementById(listId);
+        const toggleSpan = document.getElementById(listId.replace('List', 'Toggle'));
+
+        list.classList.toggle('expanded');
+        if (list.classList.contains('expanded')) {
+            toggleSpan.textContent = 'Collapse';
+        } else {
+            toggleSpan.textContent = 'See All';
+        }
+    }
+    function updateLiveScores(scores) {
+    const overall = scores.overall_score || 0;
+    const negotiation = scores.negotiation_prob || 0;
+    const winWin = scores.win_win_score || 0;
+    
+    document.getElementById('overallScoreFill').style.width = overall + '%';
+    document.getElementById('overallScoreValue').textContent = overall.toFixed(0) + '%';
+
+    document.getElementById('negotiationProbFill').style.width = negotiation + '%';
+    document.getElementById('negotiationProbValue').textContent = negotiation.toFixed(0) + '%';
+    
+    document.getElementById('winWinScoreFill').style.width = winWin + '%';
+    document.getElementById('winWinScoreValue').textContent = winWin.toFixed(0) + '%';
+}
+
+
+    // --- FUNCTION TO RENDER/UPDATE THE CHECKLIST ---
+    function updateComplianceChecklist(newStatus) {
+        if (newStatus) {
+            complianceStatus = newStatus;
+        }
+
+        const lists = {
+            satisfied: document.getElementById('satisfiedList'),
+            violated: document.getElementById('violatedList'),
+            pending: document.getElementById('pendingList')
+        };
+        const counts = { satisfied: 0, violated: 0, pending: 0 };
+
+        // Clear all lists
+        for (const key in lists) { lists[key].innerHTML = ''; }
+
+        // Sort policies into categories and build list items
+        POLICY_LIST.forEach(policy => {
+            const status = complianceStatus[policy.id] || 'pending';
+            const li = document.createElement('li');
+
+            let iconHTML;
+            let targetList;
+            
+            if (status === 'satisfied') {
+                iconHTML = `<span class="compliance-icon icon-satisfied">✓</span>`;
+                targetList = lists.satisfied;
+                counts.satisfied++;
+            } else if (status === 'violated') {
+                iconHTML = `<span class="compliance-icon icon-violated">✗</span>`;
+                targetList = lists.violated;
+                counts.violated++;
+            } else {
+                iconHTML = `<span class="compliance-icon icon-pending">?</span>`;
+                targetList = lists.pending;
+                counts.pending++;
+            }
+
+            li.innerHTML = `${iconHTML} ${policy.name}`;
+            targetList.appendChild(li);
+        });
+        
+        // Update counts and visibility
+        document.getElementById('satisfiedCount').textContent = counts.satisfied;
+        document.getElementById('violatedCount').textContent = counts.violated;
+        document.getElementById('pendingCount').textContent = counts.pending;
+        
+        document.getElementById('satisfiedSegment').style.display = counts.satisfied > 0 ? 'block' : 'none';
+        document.getElementById('violatedSegment').style.display = counts.violated > 0 ? 'block' : 'none';
+        document.getElementById('pendingSegment').style.display = counts.pending > 0 ? 'block' : 'none';
+    }
+
+    // --- SHARED LOGIC ---
+    async function endSession() {
+        // Use custom modal instead of confirm()
+        const confirmation = await new Promise(resolve => {
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000;';
+            modal.innerHTML = `
+                <div style="background: white; padding: 30px; border-radius: 10px; max-width: 400px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.3);">
+                    <h4>End Session?</h4>
+                    <p style="margin: 15px 0;">Are you sure you want to end this session and view the analysis?</p>
+                    <button id="confirmBtn" class="btn btn-danger" style="margin-right: 10px;">Yes, End</button>
+                    <button id="cancelBtn" class="btn btn-secondary">Cancel</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            document.getElementById('confirmBtn').onclick = () => { document.body.removeChild(modal); resolve(true); };
+            document.getElementById('cancelBtn').onclick = () => { document.body.removeChild(modal); resolve(false); };
+        });
+
+        if (!confirmation) return;
+        
+        if (isCallActive) stopCall();
+        
+        // Show loading indicator
+        const loading = document.createElement('div');
+        loading.id = 'loadingIndicator';
+        loading.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); display: flex; justify-content: center; align-items: center; z-index: 1000; font-size: 24px; color: #667eea;';
+        loading.innerHTML = 'Analyzing session... Please wait.';
+        document.body.appendChild(loading);
+
+        try {
+            const response = await fetch('/api/end-session', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ session_id: SESSION_ID })
+            });
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                window.location.href = `/analysis/${SESSION_ID}`;
+            } else {
+                alert('Failed to end session.');
+            }
+        } catch (error) {
+            alert('A network error occurred while ending the session.');
+            console.error(error);
+        } finally {
+            if (document.getElementById('loadingIndicator')) {
+                document.body.removeChild(document.getElementById('loadingIndicator'));
+            }
+        }
+    }
+    
+    // --- TEXT CHAT LOGIC ---
+    function addChatMessage(sender, text) {
+        const chatWindow = document.getElementById('chat-window');
+        const msgDiv = document.createElement('div');
+        msgDiv.classList.add('message', sender);
+        msgDiv.textContent = text;
+        chatWindow.appendChild(msgDiv);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+    
+    async function sendMessage() {
+        const input = document.getElementById('userInput');
+        const messageText = input.value.trim();
+        if (!messageText) return;
+        
+        addChatMessage('agent', messageText);
+        input.value = '';
+        
+        // Disable input while waiting for AI response
+        input.disabled = true;
+        
+        const response = await fetch('/api/send-message', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ session_id: SESSION_ID, message: messageText })
+        });
+        
+        const data = await response.json();
+        
+        updateLiveScores(data); 
+        // Re-enable input
+        input.disabled = false;
+        
+        addChatMessage('borrower', data.response);
+        
+        // UPDATE CHECKLIST AND FEEDBACK
+        updateComplianceChecklist(data.compliance_status);
+        document.getElementById('hint-text').textContent = data.hint || '...';
+        document.getElementById('warning-text').textContent = data.compliance_warning || '';
+    }
+    document.getElementById('userInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    // --- VOICE CALL LOGIC ---
+    let isCallActive = false;
+    let recognition;
+    const callBtn = document.getElementById('call-btn');
+    const statusEl = document.getElementById('call-status');
+    const hintEl = document.getElementById('hint-text');
+    const warningEl = document.getElementById('warning-text');
+    window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    // Check for browser support and initialize recognition
+    if (window.SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.lang = 'en-US';
+        recognition.onresult = handleRecognitionResult;
+        recognition.onend = () => { if (isCallActive) recognition.start(); };
+        recognition.onerror = (event) => { 
+            console.error("Speech recognition error:", event.error); 
+            statusEl.textContent = `Error: ${event.error}`; 
+            // Attempt to restart if the error is not critical
+            if (isCallActive && event.error !== 'no-speech' && event.error !== 'audio-capture') {
+                recognition.start();
+            }
+        };
+    } else {
+        callBtn.disabled = true;
+        callBtn.textContent = "Browser Not Supported";
+    }
+
+    function toggleCall() { 
+        if (!isCallActive) startCall(); 
+        else stopCall(); 
+    }
+    function startCall() { 
+        isCallActive = true; 
+        callBtn.textContent = 'Stop Listening'; 
+        statusEl.textContent = 'Listening...'; 
+        // Only start recognition if available
+        if (recognition) {
+            recognition.start(); 
+        } else {
+             statusEl.textContent = 'Speech Recognition Not Available.';
+        }
+        callBtn.classList.remove('btn-secondary');
+    }
+    function stopCall() { 
+        isCallActive = false; 
+        callBtn.textContent = 'Start Call'; 
+        statusEl.textContent = 'Call Ended'; 
+        if (recognition) recognition.stop(); 
+        window.speechSynthesis.cancel(); 
+        callBtn.classList.add('btn-secondary');
+    }
+    
+    async function handleRecognitionResult(event) {
+        const userTranscript = event.results[0][0].transcript;
+        addToTranscript('agent', userTranscript);
+        statusEl.textContent = 'Thinking...';
+        
+        const response = await fetch('/api/send-message', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: SESSION_ID, message: userTranscript })
+        });
+        
+        const data = await response.json();
+         updateLiveScores(data); 
+        // UPDATE CHECKLIST AND FEEDBACK
+        updateComplianceChecklist(data.compliance_status);
+        hintEl.textContent = data.hint || '...';
+        warningEl.textContent = data.compliance_warning || '';
+        speak(data.response);
+    }
+    function speak(text) {
+        addToTranscript('borrower', text);
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.onstart = () => { statusEl.textContent = 'Borrower Speaking...'; if (recognition) recognition.stop(); };
+        utterance.onend = () => { statusEl.textContent = 'Listening...'; if (isCallActive && recognition) recognition.start(); };
+        window.speechSynthesis.speak(utterance);
+    }
+    function addToTranscript(sender, text) {
+        const transcriptWindow = document.getElementById('transcript-window');
+        const p = document.createElement('p');
+        const timestamp = new Date().toLocaleTimeString();
+        const senderName = sender === 'agent' ? 'You' : 'Borrower';
+        p.innerHTML = `<b>[${timestamp}] ${senderName}:</b> ${text}`;
+        transcriptWindow.appendChild(p);
+        transcriptWindow.scrollTop = transcriptWindow.scrollHeight;
+    }
+
+    // INITIALIZATION LOGIC
+    document.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const sessionType = urlParams.get('type');
+        if (sessionType === 'call') {
+            document.getElementById('chat-interface').classList.add('hidden');
+            document.getElementById('call-interface').classList.remove('hidden');
+        }
+         updateLiveScores({ overall_score: 0, negotiation_prob: 0, win_win_score: 0 });
+        // Initial render of the checklist
+        updateComplianceChecklist();
+    });
+</script>
+{% endblock %}
