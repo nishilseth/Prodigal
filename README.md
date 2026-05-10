@@ -81,24 +81,6 @@ Includes:
 
 ---
 
-# Project Structure
-
-```text
-Prodigal/
-│
-├── app.py
-├── README.md
-├── requirements.txt
-├── .gitignore
-│
-├── templates/
-├── static/
-├── screenshots/
-│
-└── collections_trainer.db
-```
-
----
 
 # Installation & Setup
 
